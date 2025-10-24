@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COLONIZAÇÃO DO BRASIL</title>
+    <style>
+        /* Estilo para dar um visual "antigo" */
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background-color: #f7f3e8; /* Cor de pergaminho */
+            color: #3a2e19; /* Marrom escuro */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 800px;
+            background-color: #fffaf0; /* Branco antigo */
+            border: 3px solid #8B4513; /* Marrom (SaddleBrown) */
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        #game-header {
+            background-color: #8B4513;
+            color: #f7f3e8;
+            padding: 15px 25px;
+            text-align: center;
+        }
+
+        #game-header h1 {
+            margin: 0;
+            font-size: 2rem;
+        }
+
+        #game-screen {
+            padding: 25px;
+            text-align: center;
+        }
+
+        #screen-image {
+            max-width: 50%;
+            height: auto;
+            border: 2px solid #bda88a;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            background-color: #eee;
+        }
+
+        #screen-title {
+            font-size: 1.8rem;
+            color: #8B4513;
+            margin-bottom: 15px;
+        }
+
+        #screen-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            text-align: left;
+            margin-bottom: 25px;
+        }
+
+        /* Estilo para as opções e botões */
+        #screen-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .option-button, .restart-button {
+            font-family: 'Georgia', serif;
+            font-size: 1rem;
+            background-color: #8B4513;
+            color: #f7f3e8;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            box-shadow: 0 3px #5d300c;
+        }
+
+        .option-button:hover, .restart-button:hover {
+            background-color: #a0522d; /* Sienna */
+            transform: translateY(-2px);
+        }
+        
+        .option-button:active, .restart-button:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px #5d300c;
+        }
+
+        /* Classe especial para botões de capitania */
+        .capitania-button {
+            width: calc(33.33% - 10px); /* 3 por linha */
+            font-size: 0.9rem;
+            padding: 10px 5px;
+        }
+        
+        /* Classe para respostas de quiz */
+        .quiz-button {
+            width: 100%;
+            text-align: left;
+            padding-left: 20px;
+        }
+        
+        /* Estilo para a tela de certificado */
+        #certificado {
+            border: 2px dashed #bda88a;
+            padding: 20px;
+            background: #fdfaf5;
+            text-align: center;
+        }
+        #certificado h3 {
+            font-family: 'cursive', 'Georgia', serif;
+            font-size: 1.6rem;
+            color: #3a2e19;
+            margin-top: 0;
+        }
+
+        /* Estilos de Impressão: Esconde tudo, exceto o certificado */
+        @media print {
+            body {
+                background-color: #ffffff; /* Fundo branco para impressão */
+            }
+            
+            #game-container {
+                border: none;
+                box-shadow: none;
+                width: 100%;
+                max-width: 100%;
+            }
+            
+            #game-header, #screen-image, #screen-title, #screen-options, #game-screen > p {
+                display: none; /* Esconde tudo que não for o certificado */
+            }
+
+            #certificado-wrapper {
+                display: block; /* Mostra o wrapper do certificado */
+                padding: 20px;
+            }
+
+            #certificado {
+                border: 3px double #3a2e19; /* Borda dupla para parecer oficial */
+                background: #fdfaf5;
+                box-shadow: none;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <header id="game-header">
+            <h1>COLONIZAÇÃO DO BRASIL</h1>
+        </header>
+        <main id="game-screen">
+            <img id="screen-image" src="https://placehold.co/400x200/a0522d/f7f3e8?text=Caravela+Portuguesa" alt="Ilustração do jogo">
+            <h2 id="screen-title">Bem-vindo, Colono!</h2>
+            <div id="screen-text">
+                <p>Você é um nobre português em 1534. O Rei D. João III decidiu colonizar o Brasil e está oferecendo vastas terras. Sua missão é aceitar o desafio, escolher uma Capitania e prosperar!</p>
+            </div>
+            <div id="screen-options">
+                <!-- Botões são gerados pelo JavaScript -->
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // Elementos do Jogo
+            const titleEl = document.getElementById('screen-title');
+            const textEl = document.getElementById('screen-text');
+            const optionsEl = document.getElementById('screen-options');
+            const imageEl = document.getElementById('screen-image');
+
+            let nomeColono = "Nobre Colono"; // Valor padrão
+            let capitaniaEscolhida = "";
+            let currentQuizTopic = null; // sesmaria, cana, engenho, producao, venda
+            let currentQuestionIndex = 0;
+            let gameOverMessage = "Sua jornada termina aqui."; // Mensagem padrão de falha
+
+            // Banco de Questões (Mais complexas)
+            const quizzes = {
+                'sesmaria': [
+                    {
+                        q: "Qual é o seu principal DEVER ao receber esta Sesmaria, cuja falha revogará sua posse?",
+                        a: [
+                            { text: "A) Pagar impostos (o dízimo) e tornar a terra produtiva dentro do prazo.", correct: true },
+                            { text: "B) Vender a terra para mercadores estrangeiros, como os holandeses.", correct: false, reason: "Você não pode vender as terras da Coroa, especialmente para estrangeiros! Seu dever é produzir para Portugal!" },
+                            { text: "C) Usar a terra apenas para caçar e morar, sem obrigação de plantar.", correct: false, reason: "A terra foi dada para ser cultivada! Sem produção, não há colônia. Você falhou no seu dever básico." }
+                        ]
+                    },
+                    {
+                        q: "Qual era um dos seus principais DIREITOS como sesmeiro?",
+                        a: [
+                            { text: "A) O direito de declarar guerra a outras capitanias.", correct: false, reason: "Apenas o Donatário ou o Rei podem declarar guerra, não um simples sesmeiro!" },
+                            { text: "B) O direito de tornar a terra hereditária, passando-a para seus filhos.", correct: true },
+                            { text: "C) O direito de se recusar a pagar qualquer imposto.", correct: false, reason: "Todos devem pagar o dízimo! Recusar-se a pagar impostos é traição à Coroa!" }
+                        ]
+                    }
+                ],
+                'cana': [
+                    {
+                        q: "De onde os portugueses trouxeram as primeiras mudas de cana-de-açúcar para o Brasil?",
+                        a: [
+                            { text: "A) Das Índias, pois era uma especiaria asiática.", correct: false, reason: "A cana veio da Ásia, mas as mudas que vieram ao Brasil foram adaptadas em outro local!" },
+                            { text: "B) Ela já existia aqui, os indígenas (como os Tupi) já faziam açúcar.", correct: false, reason: "Os indígenas não conheciam a cana-de-açúcar! Ela foi introduzida pelos portugueses." },
+                            { text: "C) Das Ilhas Atlânticas (Madeira e Açores), onde Portugal já tinha plantações.", correct: true }
+                        ]
+                    },
+                    {
+                        q: "Qual fator natural do litoral (especialmente em Pernambuco e São Vicente) foi crucial para o sucesso da cana?",
+                        a: [
+                            { text: "A) O clima frio e as montanhas altas.", correct: false, reason: "A cana precisa de calor e umidade, não de frio!" },
+                            { text: "B) O solo escuro e fértil (massapê) e o clima quente e úmido.", correct: true },
+                            { text: "C) A grande quantidade de ouro e prata encontrada no solo.", correct: false, reason: "O ouro só seria encontrado em abundância muito depois, em Minas Gerais!" }
+                        ]
+                    }
+                ],
+                'engenho': [
+                    {
+                        q: "A construção do engenho era cara. Qual era a principal mão de obra utilizada, que tornava a produção em larga escala lucrativa?",
+                        a: [
+                            { text: "A) Mão de obra de africanos escravizados, trazidos à força da África.", correct: true },
+                            { text: "B) Colonos portugueses assalariados, que recebiam por dia de trabalho.", correct: false, reason: "O custo de pagar salários tornaria o açúcar inviável. A produção dependia do trabalho forçado." },
+                            { text: "C) Mão de obra indígena (trabalho voluntário em troca de espelhos).", correct: false, reason: "Os indígenas resistiram à escravidão e o 'escambo' (troca) não era suficiente para o trabalho duro e constante do engenho." }
+                        ]
+                    },
+                    {
+                        q: "Em qual parte do engenho a cana era esmagada para extrair o caldo (garapa)?",
+                        a: [
+                            { text: "A) Na Casa-Grande, onde o Senhor supervisionava.", correct: false, reason: "A Casa-Grande era a moradia, não o local de produção!" },
+                            { text: "B) Na Moenda (movida por bois, água ou pessoas).", correct: true },
+                            { text: "C) Na Casa das Caldeiras, onde o caldo era fervido.", correct: false, reason: "A cana é moída ANTES do caldo ser fervido nas caldeiras!" }
+                        ]
+                    },
+                    {
+                        q: "Onde vivia o Senhor de Engenho e sua família, local que representava o centro do poder social e econômico?",
+                        a: [
+                            { text: "A) Na Capela, pois era o local mais importante.", correct: false, reason: "A Capela era importante, mas a moradia era a Casa-Grande." },
+                            { text: "B) Na Senzala, junto com os escravizados, para supervisionar.", correct: false, reason: "A Senzala era a moradia dos escravizados!" },
+                            { text: "C) Na Casa-Grande, que era a sede administrativa e residência.", correct: true }
+                        ]
+                    }
+                ],
+                'producao': [
+                    {
+                        q: "Após ser fervido na Casa das Caldeiras e virar melaço, para onde o produto era levado para branquear e secar?",
+                        a: [
+                            { text: "A) Para a Casa de Purgar, onde era colocado em formas de cone.", correct: true },
+                            { text: "B) De volta para a Moenda, para ser esmagado novamente.", correct: false, reason: "A Moenda é para a cana bruta, não para o melaço!" },
+                            { text: "C) Diretamente para os caixotes do navio.", correct: false, reason: "O melaço ainda precisa secar e solidificar antes de ser transportado!" }
+                        ]
+                    },
+                    {
+                        q: "Como era chamado o bloco de açúcar sólido e cônico que saía da Casa de Purgar, pronto para ser exportado?",
+                        a: [
+                            { text: "A) O 'Tijolo Doce' de massapê.", correct: false, reason: "Massapê é o nome do solo, não do produto!" },
+                            { text: "B) A 'Garapa Seca'.", correct: false, reason: "Garapa é o nome do caldo líquido, antes de ser cozido." },
+                            { text: "C) O 'Pão de Açúcar'.", correct: true }
+                        ]
+                    }
+                ],
+                'venda': [
+                    {
+                        q: "Portugal impunha o 'Pacto Colonial'. O que isso significava para você, o produtor?",
+                        a: [
+                            { text: "A) A obrigação de vender sua produção SOMENTE para comerciantes portugueses.", correct: true },
+                            { text: "B) Um pacto de paz com os indígenas para não atacarem o engenho.", correct: false, reason: "Isso era uma aliança, não o Pacto Colonial. O Pacto era sobre comércio!" },
+                            { text: "C) A liberdade de vender para quem pagasse mais (ingleses, franceses, etc.).", correct: false, reason: "Isso era proibido! O 'Pacto Colonial' era um monopólio, não um livre comércio." }
+                        ]
+                    },
+                    {
+                        q: "Apesar do Pacto Colonial, qual povo europeu era essencial para o negócio, financiando engenhos, refinando e distribuindo o açúcar pela Europa?",
+                        a: [
+                            { text: "A) Os Espanhóis, que eram inimigos de Portugal.", correct: false, reason: "Os Espanhóis eram rivais, não os principais parceiros comerciais!" },
+                            { text: "B) Os Holandeses (neerlandeses).", correct: true },
+                            { text: "C) Os Russos, que compravam o açúcar para o inverno.", correct: false, reason: "A Rússia não tinha relevância nesse comércio atlântico no século XVI." }
+                        ]
+                    }
+                ]
+            };
+
+            // Estado inicial do jogo
+            let gameState = 'START';
+
+            // Função principal que atualiza a tela
+            function updateScreen() {
+                optionsEl.innerHTML = ''; // Limpa botões anteriores
+                
+                switch(gameState) {
+                    case 'START':
+                        titleEl.innerText = 'Qual é o seu nome, Nobre?';
+                        textEl.innerHTML = `<p>Você é um nobre português em 1534. O Rei D. João III decidiu colonizar o Brasil e está oferecendo vastas terras.</p><p>Sua missão é aceitar o desafio, mas antes, diga-nos seu nome para os registros Reais:</p>
+                        <div style="margin: 20px 0;">
+                            <input type="text" id="nome-colono" placeholder="Digite seu nome aqui" style="font-size: 1.1rem; padding: 10px; width: 80%; max-width: 400px; border-radius: 5px; border: 2px solid #bda88a; font-family: 'Georgia', serif;">
+                        </div>`;
+                        imageEl.src = 'https://placehold.co/400x200/8B4513/f7f3e8?text=Convoca%C3%A7%C3%A3o+Real';
+                        imageEl.alt = 'Convocação Real';
+                        addOption('Iniciar Aventura!', () => {
+                            const nomeInput = document.getElementById('nome-colono');
+                            if (nomeInput) {
+                                nomeColono = nomeInput.value.trim() || "Nobre Colono";
+                            }
+                            setState('CHOOSE_CAPITANIA');
+                        });
+                        break;
+                    
+                    case 'CHOOSE_CAPITANIA':
+                        titleEl.innerText = 'Escolha sua Capitania';
+                        textEl.innerHTML = `<p>O Rei dividiu o Brasil em 15 faixas de terra, as Capitanias Hereditárias. Elas foram entregues aos Capitães Donatários, que agora procuram colonos como você.</p><p>Seu sucesso depende de sua escolha! Onde você tentará a sorte?</p>`;
+                        imageEl.src = 'https://placehold.co/400x200/228B22/f7f3e8?text=Mapa+das+Capitanias';
+                        imageEl.alt = 'Mapa das Capitanias';
+                        
+                        const capitanias = [
+                            'Maranhão (Lote 1)', 'Maranhão (Lote 2)', 'Ceará', 'Rio Grande', 'Itamaracá', 'Pernambuco', 
+                            'Bahia de Todos os Santos', 'Ilhéus', 'Porto Seguro', 'Espírito Santo', 'São Tomé', 
+                            'São Vicente (Lote 1)', 'Santo Amaro', 'São Vicente (Lote 2)', 'Santana'
+                        ];
+                        
+                        capitanias.forEach(nome => {
+                            if (nome === 'Pernambuco' || nome.includes('São Vicente')) {
+                                addOption(nome, () => handleCapitaniaChoice(nome, true), 'capitania-button');
+                            } else {
+                                addOption(nome, () => handleCapitaniaChoice(nome, false), 'capitania-button');
+                            }
+                        });
+                        break;
+                    
+                    case 'CAPITANIA_FAILED':
+                        titleEl.innerText = 'Falha na Colonização!';
+                        textEl.innerHTML = `<p>Infelizmente, a Capitania de <strong>${capitaniaEscolhida}</strong> não prosperou.</p><p>Ataques indígenas, falta de recursos e isolamento tornaram a vida impossível. Você e os outros colonos são forçados a abandonar as terras.</p><p>Você retorna a Portugal com as mãos vazias.</p>`;
+                        imageEl.src = 'https://placehold.co/400x200/a00/f7f3e8?text=Falha+Total';
+                        imageEl.alt = 'Falha';
+                        addOption('Tentar Novamente', () => setState('START'), 'restart-button');
+                        break;
+
+                    case 'SESMARIA_INFO':
+                        titleEl.innerText = 'A Sesmaria';
+                        textEl.innerHTML = `<p>Parabéns! O Donatário da Capitania de <strong>${capitaniaEscolhida}</strong> (Duarte Coelho ou Martim Afonso de Sousa) ficou impressionado com sua coragem.</p>
+                        <p>Ele lhe concede uma <strong>Sesmaria</strong>: um enorme lote de terra. Mas possuir esta terra traz regras:</p>
+                        <ul>
+                            <li><strong>O que é?</strong> Uma doação de terra para que o colono a cultive.</li>
+                            <li><strong>Direitos:</strong> Você pode usar a terra, explorar seus recursos e passar para seus filhos (torná-la hereditária).</li>
+                            <li><strong>Deveres:</strong> Você deve tornar a terra produtiva (geralmente em 5 anos), pagar impostos (o "dízimo", 10% da produção) e defender o território.</li>
+                        </ul>
+                        <p>O Donatário quer ter certeza de que você entendeu suas obrigações.</p>`;
+                        imageEl.src = 'https://placehold.co/400x200/8B4513/f7f3e8?text=Contrato+de+Sesmaria';
+                        imageEl.alt = 'Contrato de Sesmaria';
+                        addOption('Estou pronto para o desafio!', () => setState('SESMARIA_QUIZ'));
+                        break;
+
+                    case 'SESMARIA_QUIZ':
+                        titleEl.innerText = 'Desafio: Direitos e Deveres';
+                        textEl.innerHTML = `<p>O Donatário pergunta: "Qual é o seu principal <strong>DEVER</strong> ao receber esta Sesmaria?"</p>`;
+                        addOption('Estou pronto para o desafio!', () => startQuiz('sesmaria'));
+                        break;
+
+                    case 'SESMARIA_QUIZ': // Este case não é mais usado, mas deixado para referência
+                        // A lógica agora está em QUIZ_SCREEN
+                        break;
+
+                    case 'CANA_INFO':
+                        titleEl.innerText = 'O "Ouro Branco"';
+                        textEl.innerHTML = `<p>Excelente! Você sabe suas obrigações. Agora, o que plantar? O maior lucro está no <strong>Açúcar</strong>, o "Ouro Branco" da Europa.</p>
+                        <p>A cana-de-açúcar não é nativa do Brasil. Ela veio da Ásia, foi adaptada pelos portugueses nas ilhas do Atlântico (como a Ilha da Madeira) e trazida para cá. O clima quente e úmido e o solo massapê de Pernambuco são perfeitos!</p>
+                        <p>Para conseguir suas primeiras mudas, você precisa provar que entende do assunto.</p>`;
+                        imageEl.src = 'https://placehold.co/400x200/228B22/f7f3e8?text=Plantação+de+Cana';
+                        imageEl.alt = 'Plantação de Cana';
+                        addOption('Responder ao desafio', () => startQuiz('cana'));
+                        break;
+
+                    case 'CANA_QUIZ': // Este case não é mais usado
+                        // A lógica agora está em QUIZ_SCREEN
+                        break;
+
+                    case 'ENGENHO_INFO':
+                        titleEl.innerText = 'A Construção do Engenho';
+                        textEl.innerHTML = `<p>Você conseguiu as mudas! Agora, o investimento mais caro: o <strong>Engenho</strong>. Você precisará de crédito (muitas vezes de banqueiros holandeses) para construir a "fábrica" de açúcar.</p>
+                        <p>A estrutura de um engenho colonial é complexa:</p>
+                        <ul>
+                            <li><strong>Casa-Grande:</strong> Onde mora você, o Senhor de Engenho, e sua família.</li>
+                            <li><strong>Senzala:</strong> Onde vivem os escravizados, a principal mão de obra.</li>
+                            <li><strong>Moenda:</strong> Onde a cana é moída (por bois, água ou pessoas) para extrair o caldo (garapa).</li>
+                            <li><strong>Casa das Caldeiras:</strong> Onde o caldo é cozido em grandes tachos até virar melaço.</li>
+                            <li><strong>Casa de Purgar:</strong> Onde o melaço é colocado em formas de cone (os "pães de açúcar") para secar e branquear.</li>
+                        </ul>`;
+                        imageEl.src = 'https://placehold.co/400x200/8B4513/f7f3e8?text=Estrutura+do+Engenho';
+                        imageEl.alt = 'Estrutura do Engenho';
+                        addOption('Pedir financiamento', () => startQuiz('engenho'));
+                        break;
+
+                    case 'ENGENHO_QUIZ': // Este case não é mais usado
+                        // A lógica agora está em QUIZ_SCREEN
+                        break;
+
+                    case 'PRODUCAO_INFO':
+                        titleEl.innerText = 'A Produção do Açúcar';
+                        textEl.innerHTML = `<p>O engenho está construído! A cana cresceu. É hora da colheita. O trabalho é duro e dura meses, dependendo da mão de obra escravizada.</p>
+                        <p>As etapas são:</p>
+                        <ol>
+                            <li><strong>Colheita:</strong> A cana é cortada.</li>
+                            <li><strong>Moagem:</strong> A cana é levada à Moenda e esmagada.</li>
+                            <li><strong>Cozimento:</strong> O caldo (garapa) é levado à Casa das Caldeiras e fervido.</li>
+                            <li><strong>Purgação:</strong> O melaço é despejado nas formas de "pão de açúcar" na Casa de Purgar.</li>
+                            <li><strong>Secagem:</strong> O açúcar seca, e o líquido restante (melaço) escorre.</li>
+                        </ol>
+                        <p>Vamos ver se você supervisionou o trabalho direito.</p>`;
+                        imageEl.src = 'https://placehold.co/400x200/D2691E/f7f3e8?text=Pão+de+Açúcar+(Forma)';
+                        imageEl.alt = 'Forma de Pão de Açúcar';
+                        addOption('Supervisionar a produção', () => startQuiz('producao'));
+                        break;
+
+                    case 'PRODUCAO_QUIZ': // Este case não é mais usado
+                        // A lógica agora está em QUIZ_SCREEN
+                        break;
+
+                    case 'VENDA_INFO':
+                        titleEl.innerText = 'A Venda para a Europa';
+                        textEl.innerHTML = `<p>Seus "pães de açúcar" estão prontos! Você é um Senhor de Engenho de sucesso. Mas e agora? Você não pode simplesmente vender para quem quiser.</p>
+                        <p>Portugal impõe o <strong>Pacto Colonial</strong>: você SÓ pode vender para comerciantes portugueses. </p>
+                        <p>Porém, na prática, os <strong>Holandeses</strong> eram essenciais. Eles financiaram muitos engenhos (talvez o seu!), compravam o açúcar dos portugueses, o levavam para Amsterdã, o refinavam (deixando branquinho) e distribuíam por toda a Europa, ganhando a maior parte do lucro.</p>`;
+                        imageEl.src = 'https://placehold.co/400x200/1E90FF/f7f3e8?text=Navios+Holandeses';
+                        imageEl.alt = 'Navios Holandeses';
+                        addOption('Negociar a safra', () => startQuiz('venda'));
+                        break;
+
+                    case 'VENDA_QUIZ': // Este case não é mais usado
+                        // A lógica agora está em QUIZ_SCREEN
+                        break;
+                    
+                    // Novo state para controlar todos os quizzes
+                    case 'QUIZ_SCREEN':
+                        const quiz = quizzes[currentQuizTopic][currentQuestionIndex];
+                        const questionNum = currentQuestionIndex + 1;
+                        const totalQuestions = quizzes[currentQuizTopic].length;
+                        
+                        let topicTitle = currentQuizTopic.charAt(0).toUpperCase() + currentQuizTopic.slice(1);
+                        if (topicTitle === 'Producao') topicTitle = 'Produção';
+
+                        titleEl.innerText = `Desafio: ${topicTitle} - Pergunta ${questionNum} de ${totalQuestions}`;
+                        textEl.innerHTML = `<p style="font-size: 1.2rem; font-weight: bold; text-align: center;">${quiz.q}</p>`;
+                        imageEl.src = 'https://placehold.co/400x200/bda88a/3a2e19?text=Pergunta';
+                        imageEl.alt = 'Pergunta';
+
+                        quiz.a.forEach(answer => {
+                            if (answer.correct) {
+                                addOption(answer.text, handleCorrectAnswer, 'quiz-button');
+                            } else {
+                                addOption(answer.text, () => handleIncorrectAnswer(answer.reason), 'quiz-button');
+                            }
+                        });
+                        break;
+
+                    case 'GAME_OVER':
+                        titleEl.innerText = 'Você Falhou!';
+                        textEl.innerHTML = `<p>O Capitão Donatário de <strong>${capitaniaEscolhida}</strong> está furioso.</p>
+                        <p style="font-style: italic; border: 1px solid #a00; padding: 10px; background: #fff5f5;">"<strong>Você errou!</strong> ${gameOverMessage}"</p>
+                        <p>Sua ignorância nos custou caro.</p>
+                        <p><strong>SUA SESMARIA FOI REVOGADA.</strong></p>
+                        <p>Você perdeu suas terras e seus investimentos. Sua aventura no Brasil termina aqui.</p>`;
+                        imageEl.src = 'https://placehold.co/400x200/a00/f7f3e8?text=SESMARIA+PERDIDA';
+                        imageEl.alt = 'Sesmaria Perdida';
+                        addOption('Tentar Novamente', () => setState('START'), 'restart-button');
+                        break;
+                    
+                    case 'GAME_OVER_SESMARIA': // Este case não é mais usado
+                        // A lógica foi movida para o 'GAME_OVER' genérico com mensagem customizada
+                        break;
+
+                    case 'GAME_WON':
+                        titleEl.innerText = 'Sucesso! O Senhor de Engenho!';
+                        
+                        // Data fictícia para o certificado
+                        const dia = Math.floor(Math.random() * 28) + 1;
+                        const ano = Math.floor(Math.random() * 20) + 1540; // Entre 1540 e 1560
+
+                        textEl.innerHTML = `<p>Você dominou todas as etapas! Você é um verdadeiro Senhor de Engenho na próspera Capitania de <strong>${capitaniaEscolhida}</strong>.</p>
+                        <p>Seu açúcar é famoso, e sua riqueza atrai mais colonos. O Rei de Portugal, satisfeito com seus impostos, envia um certificado.</p>
+                        
+                        <!-- Wrapper para impressão -->
+                        <div id="certificado-wrapper"> 
+                            <div id="certificado">
+                                <h3 style="font-family: 'Georgia', serif; font-weight: bold; font-size: 1.4rem; text-align: left;">
+                                    <img src="https://placehold.co/80x80/8B4513/f7f3e8?text=Selo+Real" alt="Selo Real" style="float: left; margin-right: 15px; border-radius: 50%;">
+                                    Por Mercê de Sua Majestade, El-Rei Dom João III
+                                </h3>
+                                <hr style="border: 1px solid #bda88a; margin-bottom: 20px;">
+                                <p style="text-align: left; font-size: 1rem; line-height: 1.6;">
+                                    Eu, El-Rei Dom João, Terceiro deste nome, por mercê de Deus Rei de Portugal e dos Algarves, d'Aquém e d'Além-Mar em África, Senhor da Guiné e da Conquista, Navegação e Comércio da Etiópia, Arábia, Pérsia e da Índia, etc.
+                                </p>
+                                <p style="text-align: left; font-size: 1rem; line-height: 1.6;">
+                                    Faço saber a quantos esta carta virem que, porquanto o nobre <strong>${nomeColono}</strong>, vassalo de minha confiança, tem prestado mui valiosos serviços à Coroa na Capitania de <strong>${capitaniaEscolhida}</strong>, fazendo prosperar suas terras com o plantio da cana e a produção do açúcar, pagando seus dízimos e defendendo o território.
+                                </p>
+                                <p style="text-align: left; font-size: 1rem; line-height: 1.6;">
+                                    Pelo que, hei por bem e me apraz fazer-lhe mercê, como por esta faço, da <strong>Posse Hereditária</strong> de sua Sesmaria, para que ele e todos os seus herdeiros e sucessores a tenham, possuam e logrem, para todo o sempre.
+                                </p>
+                                <p style="text-align: right; font-size: 1.1rem; font-style: italic; margin-top: 30px;">
+                                    Dada em Lisboa, aos ${dia} dias do mês de Outubro, do ano de Nosso Senhor de ${ano}.
+                                </p>
+                                <p style="text-align: right; font-size: 1.2rem; font-family: 'cursive', Georgia, serif; margin-top: 20px;">
+                                    Eu, o Rei.
+                                </p>
+                            </div>
+                        </div>`;
+                        
+                        imageEl.src = 'https://placehold.co/400x200/FFD700/3a2e19?text=CERTIFICADO+REAL';
+                        imageEl.alt = 'Certificado Real';
+                        
+                        addOption('Imprimir Certificado', imprimirCertificado, 'option-button');
+                        addOption('Jogar Novamente', () => setState('START'), 'restart-button');
+                        break;
+                }
+            }
+
+            // Função para adicionar um botão de opção
+            function addOption(text, onClick, cssClass = 'option-button') {
+                const button = document.createElement('button');
+                button.innerText = text;
+                button.className = cssClass; // Usa a classe CSS
+                button.addEventListener('click', onClick);
+                optionsEl.appendChild(button);
+            }
+
+            // Função para mudar o estado do jogo
+            function setState(newState) {
+                gameState = newState;
+                updateScreen();
+            }
+
+            // Novas funções para controlar o quiz
+            function startQuiz(topic) {
+                currentQuizTopic = topic;
+                currentQuestionIndex = 0;
+                setState('QUIZ_SCREEN');
+            }
+
+            function handleCorrectAnswer() {
+                currentQuestionIndex++;
+                const quiz = quizzes[currentQuizTopic];
+                if (currentQuestionIndex < quiz.length) {
+                    updateScreen(); // Mostra a próxima pergunta do mesmo tópico
+                } else {
+                    // Tópico do quiz terminado, avança para a próxima seção
+                    switch(currentQuizTopic) {
+                        case 'sesmaria': setState('CANA_INFO'); break;
+                        case 'cana': setState('ENGENHO_INFO'); break;
+                        case 'engenho': setState('PRODUCAO_INFO'); break;
+                        case 'producao': setState('VENDA_INFO'); break;
+                        case 'venda': setState('GAME_WON'); break; // Terminou o último quiz
+                    }
+                }
+            }
+
+            function handleIncorrectAnswer(reason) {
+                gameOverMessage = reason || "Você não demonstrou o conhecimento necessário.";
+                setState('GAME_OVER');
+            }
+
+            // Função para lidar com a escolha da capitania
+            function handleCapitaniaChoice(nome, sucesso) {
+                capitaniaEscolhida = nome;
+                if (sucesso) {
+                    setState('SESMARIA_INFO');
+                } else {
+                    setState('CAPITANIA_FAILED');
+                }
+            }
+
+            // Nova função para impressão
+            function imprimirCertificado() {
+                window.print(); // O CSS @media print fará o resto
+            }
+
+            // Inicia o jogo
+            updateScreen();
+        });
+    </script>
+
+</body>
+</html>
+
+
+
